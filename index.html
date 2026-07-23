@@ -1120,6 +1120,24 @@ function getStorageKey(){
   return cliente ? "checklist:" + cliente : STORAGE_KEY;
 }
 
+function collectReadableRows(){
+  const rows = [];
+  DATA.forEach((section, sIdx) => {
+    allItemsForSection(sIdx).forEach(item => {
+      const saved = state.items[item.id] || {};
+      rows.push([
+        section.title,
+        item.custom ? (item.label || "(ítem sin nombre)") : item.label,
+        saved.checked ? "Sí" : "No",
+        saved.date || "",
+        saved.responsable || "",
+        saved.note || ""
+      ]);
+    });
+  });
+  return rows;
+}
+
 const hasClaudeStorage = typeof window.storage !== "undefined";
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzhBro_AA6MjRQpuHY5yFw5DvLqrE1ILye6QPtfMkkZpmODecnZMuB90msJySKn1qE/exec";
 
@@ -1137,7 +1155,12 @@ function persist(){
         const res = await fetch(APPS_SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify({ key: getStorageKey(), value: JSON.stringify(state) })
+          body: JSON.stringify({
+            key: getStorageKey(),
+            value: JSON.stringify(state),
+            meta: { clientName: state.clientName, projectType: state.projectType, reviewDate: state.reviewDate },
+            resumen: collectReadableRows()
+          })
         });
         const result = await res.json();
         statusEl.textContent = result && result.success ? "Guardado ✓" : "No se pudo guardar";
