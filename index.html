@@ -1185,7 +1185,7 @@ async function load(){
       const res = await fetch(APPS_SCRIPT_URL + "?key=" + encodeURIComponent(getStorageKey()));
       const value = await res.json();
       if(value){
-        state = JSON.parse(value);
+        state = value;
       }
     }
     if(!state.customItems) state.customItems = {};
