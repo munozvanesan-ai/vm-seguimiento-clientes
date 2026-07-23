@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Checklist y Minutas — VM Gestión Digital</title>
+<style>
+  :root{
+    --paper:#FFFFFF;
+    --paper-dim:#F5F2ED;
+    --ink:#1B2A45;
+    --ink-soft:#5B6472;
+    --teal:#E8836B;
+    --teal-deep:#1B2A45;
+    --gold:#F2A98C;
+    --line:#E3E6EA;
+    --ok:#E8836B;
+    --pending:#B23A2E;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper-dim);
+    color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    line-height:1.4;
+  }
+  .util{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;}
+
+  header{
+    background:var(--teal-deep);
+    color:var(--paper);
+    padding:28px 24px 22px;
+    position:relative;
+  }
+  header h1{margin:0 0 4px;font-size:1.5rem;font-weight:600;letter-spacing:0.2px;}
+  header p.sub{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.82rem;color:#C9D2DE;letter-spacing:0.3px;}
+
+  .meta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;}
+  .meta-field{display:flex;flex-direction:column;gap:3px;}
+  .meta-field label{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.6px;color:#9FADC2;}
+  .meta-field input{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.25);border-radius:3px;color:var(--paper);padding:6px 8px;font-size:0.85rem;font-family:inherit;min-width:160px;}
+  .meta-field input::placeholder{color:#8B98AD;}
+  .meta-field input:focus{outline:1px solid var(--teal);}
+
+  .gauge-wrap{margin-top:20px;display:flex;align-items:center;gap:16px;}
+  .gauge-track{flex:1;height:10px;background:rgba(255,255,255,0.15);border-radius:6px;overflow:hidden;}
+  .gauge-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--gold));width:0%;transition:width 0.4s ease;}
+  .gauge-label{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.95rem;font-weight:600;color:var(--gold);white-space:nowrap;}
+
+  .verdict{margin-top:16px;background:rgba(0,0,0,0.18);border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:12px 16px;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;}
+  .verdict-label{font-size:0.92rem;font-weight:700;margin-bottom:6px;}
+  .verdict-label.risk{color:#F0A08C;}
+  .verdict-label.mid{color:#F2C97A;}
+  .verdict-label.good{color:#9FD6B8;}
+  .verdict ul{margin:0;padding-left:18px;font-size:0.78rem;color:#C9D2DE;}
+  .verdict ul li{margin-bottom:3px;}
+  .verdict .none{font-size:0.78rem;color:#9FADC2;}
+
+  .tracks-row{display:flex;gap:14px;margin-top:18px;flex-wrap:wrap;}
+  .track-card{flex:1;min-width:120px;display:flex;align-items:center;gap:10px;background:rgba(0,0,0,0.15);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:8px 10px;}
+  .donut{width:52px;height:52px;border-radius:50%;flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center;}
+  .donut::after{content:"";position:absolute;inset:6px;background:var(--teal-deep);border-radius:50%;}
+  .donut span{position:relative;z-index:1;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.74rem;font-weight:700;color:var(--paper);}
+  .track-info{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;}
+  .track-info .name{font-size:0.74rem;color:#C9D2DE;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:2px;}
+  .track-info .desc{font-size:0.68rem;color:#9FADC2;}
+
+  .tabs{display:flex;gap:6px;padding:14px 20px 0;max-width:760px;margin:0 auto;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;}
+  .tab-btn{background:none;border:none;border-bottom:3px solid transparent;padding:10px 16px;font-size:0.92rem;font-weight:600;color:var(--ink-soft);cursor:pointer;}
+  .tab-btn.active{color:var(--ink);border-bottom-color:var(--teal);}
+  .tab-btn:hover{color:var(--ink);}
+
+  main{max-width:760px;margin:0 auto;padding:22px 20px 60px;}
+
+  .section{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:16px;overflow:hidden;}
+  .section-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;background:var(--paper-dim);border-bottom:1px solid var(--line);}
+  .section-head:hover{background:#EFE9E1;}
+  .section-title{display:flex;align-items:baseline;gap:10px;}
+  .section-title .idx{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.72rem;color:var(--teal);letter-spacing:1px;font-weight:700;}
+  .section-title h2{margin:0;font-size:1.05rem;font-weight:600;color:var(--ink);}
+  .section-status{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.78rem;color:var(--ink-soft);display:flex;align-items:center;gap:8px;}
+  .mini-bar{width:60px;height:6px;background:var(--line);border-radius:4px;overflow:hidden;}
+  .mini-fill{height:100%;background:var(--teal);}
+  .chevron{transition:transform 0.2s ease;color:var(--ink-soft);}
+  .section.collapsed .chevron{transform:rotate(-90deg);}
+  .section-body{padding:6px 18px 14px;}
+  .section.collapsed .section-body{display:none;}
+
+  .item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);}
+  .item:last-child{border-bottom:none;}
+  .item input[type=checkbox]{margin-top:3px;width:17px;height:17px;accent-color:var(--teal);flex-shrink:0;cursor:pointer;}
+  .item-text{flex:1;min-width:0;}
+  .item-row-top{display:flex;align-items:center;gap:8px;}
+  .item-text .label{font-size:0.94rem;color:var(--ink);flex:1;}
+  .item.checked .label{color:var(--ink-soft);text-decoration:line-through;text-decoration-color:var(--line);}
+  .item-text input.custom-label{flex:1;font-family:inherit;font-size:0.94rem;color:var(--ink);border:none;border-bottom:1px dashed var(--line);padding:2px 0;background:transparent;}
+  .item-text input.custom-label:focus{outline:none;border-bottom-color:var(--teal);}
+  .date-stamp{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.68rem;color:var(--teal);font-weight:600;white-space:nowrap;}
+  .resp-select{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.7rem;color:var(--ink-soft);border:1px solid var(--line);border-radius:3px;padding:2px 4px;background:var(--paper-dim);flex-shrink:0;}
+  .item-text textarea{width:100%;margin-top:5px;border:1px solid var(--line);border-radius:4px;padding:5px 7px;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.78rem;color:var(--ink-soft);resize:vertical;min-height:28px;background:var(--paper-dim);}
+  .item-text textarea:focus{outline:1px solid var(--teal);}
+  .item-text textarea::placeholder{color:#B7AF9E;}
+  .remove-item{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.7rem;color:var(--ink-soft);background:none;border:none;cursor:pointer;padding:2px 4px;flex-shrink:0;}
+  .remove-item:hover{color:var(--pending);}
+
+  .add-item-row{padding-top:10px;}
+  .add-item-btn{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.8rem;color:var(--teal);background:none;border:1px dashed var(--teal);border-radius:4px;padding:6px 12px;cursor:pointer;}
+  .add-item-btn:hover{background:var(--teal);color:#fff;}
+
+  footer{max-width:760px;margin:0 auto;padding:0 20px 40px;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+  .save-status{font-size:0.78rem;color:var(--ink-soft);}
+  button.reset{font-family:inherit;background:none;border:1px solid var(--line);color:var(--ink-soft);padding:8px 14px;border-radius:4px;cursor:pointer;font-size:0.8rem;}
+  button.reset:hover{border-color:var(--pending);color:var(--pending);}
+  #pdfBtn{border-color:var(--teal);color:var(--teal);font-weight:600;}
+  #pdfBtn:hover{background:var(--teal);color:var(--paper);}
+
+  /* Minutas tab */
+  .card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;}
+  .card h3{margin:0 0 10px;font-size:0.95rem;color:var(--ink);font-family:"Iowan Old Style",Georgia,serif;}
+  .empty-note{font-size:0.82rem;color:var(--ink-soft);}
+  .history-table{width:100%;border-collapse:collapse;font-size:0.78rem;}
+  .history-table th{background:var(--teal-deep);color:#fff;padding:7px 8px;text-align:left;font-weight:600;}
+  .history-table td{padding:7px 8px;border-bottom:1px solid var(--line);color:var(--ink);}
+  .history-table button{font-family:inherit;font-size:0.72rem;color:var(--teal);background:none;border:1px solid var(--teal);border-radius:4px;padding:3px 8px;cursor:pointer;}
+  .history-table button:hover{background:var(--teal);color:#fff;}
+  .sparkline-wrap{margin-bottom:6px;}
+
+  .primary-btn{font-family:inherit;background:var(--teal);color:#fff;border:none;border-radius:4px;padding:9px 16px;font-size:0.85rem;font-weight:600;cursor:pointer;}
+  .primary-btn:hover{background:var(--teal-deep);}
+  .secondary-btn{font-family:inherit;background:none;color:var(--ink-soft);border:1px solid var(--line);border-radius:4px;padding:9px 16px;font-size:0.85rem;cursor:pointer;}
+  .secondary-btn:hover{border-color:var(--pending);color:var(--pending);}
+
+  .form-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+  .form-field{display:flex;flex-direction:column;gap:3px;flex:1;min-width:150px;}
+  .form-field label{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.4px;color:var(--ink-soft);}
+  .form-field input,.form-field select,.form-field textarea{font-family:inherit;font-size:0.85rem;border:1px solid var(--line);border-radius:4px;padding:7px 9px;color:var(--ink);background:var(--paper-dim);}
+  .form-field textarea{resize:vertical;min-height:56px;}
+
+  .tema-table{width:100%;border-collapse:collapse;margin-bottom:8px;}
+  .tema-table th{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.3px;color:var(--ink-soft);text-align:left;padding:4px 4px;}
+  .tema-table td{padding:3px 4px;vertical-align:top;}
+  .tema-table input,.tema-table select{width:100%;font-family:inherit;font-size:0.8rem;border:1px solid var(--line);border-radius:3px;padding:5px 6px;background:var(--paper-dim);color:var(--ink);}
+  .tema-row-remove{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:0.9rem;}
+  .tema-row-remove:hover{color:var(--pending);}
+  .add-row-btn{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:0.76rem;color:var(--teal);background:none;border:1px dashed var(--teal);border-radius:4px;padding:5px 10px;cursor:pointer;margin-bottom:14px;}
+  .add-row-btn:hover{background:var(--teal);color:#fff;}
+
+  .form-actions{display:flex;gap:10px;margin-top:8px;}
+
+  @media (max-width:480px){
+    header{padding:22px 16px 18px;}
+    header h1{font-size:1.25rem;}
+    .meta-field input{min-width:130px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Diagnóstico y Seguimiento de Gestión</h1>
+  <p class="sub">Checklist de avance y minutas de sesión — VM Gestión Digital</p>
+  <div class="meta-row">
+    <div class="meta-field">
+      <label>Cliente / negocio</label>
+      <input id="clientName" placeholder="Nombre del negocio">
+    </div>
+    <div class="meta-field">
+      <label>Tipo de proyecto</label>
+      <input id="projectType" placeholder="Ej: Compra de fondo de comercio, Implementación...">
+    </div>
+    <div class="meta-field">
+      <label>Fecha de revisión</label>
+      <input id="reviewDate" type="date">
+    </div>
+  </div>
+  <div class="gauge-wrap">
+    <div class="gauge-track"><div class="gauge-fill" id="overallFill"></div></div>
+    <div class="gauge-label" id="overallLabel">0%</div>
+  </div>
+  <div class="tracks-row">
+    <div class="track-card">
+      <div class="donut" id="donutOp"><span id="donutOpLabel">0%</span></div>
+      <div class="track-info"><div class="name">Diagnóstico de gestión empresarial</div><div class="desc">Negocio, stock, plan financiero, gestión</div></div>
+    </div>
+    <div class="track-card">
+      <div class="donut" id="donutGestion"><span id="donutGestionLabel">0%</span></div>
+      <div class="track-info"><div class="name">Nueva gestión</div><div class="desc">Decisiones de cómo va a operar ella</div></div>
+    </div>
+    <div class="track-card">
+      <div class="donut" id="donutContable"><span id="donutContableLabel">0%</span></div>
+      <div class="track-info"><div class="name">Contable</div><div class="desc">Impositivo, estructura fiscal</div></div>
+    </div>
+    <div class="track-card">
+      <div class="donut" id="donutLegal"><span id="donutLegalLabel">0%</span></div>
+      <div class="track-info"><div class="name">Legal</div><div class="desc">Contrato, marca, empleados</div></div>
+    </div>
+  </div>
+  <div class="verdict">
+    <div class="verdict-label" id="verdictLabel">Posición: sin datos aún</div>
+    <ul id="verdictList"></ul>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="checklist">Checklist</button>
+  <button class="tab-btn" data-tab="minutas">Minutas</button>
+</div>
+
+<main id="tab-checklist">
+  <div id="sections"></div>
+</main>
+
+<main id="tab-minutas" style="display:none;">
+  <div class="card">
+    <h3>Evolución del proyecto</h3>
+    <div id="sparklineWrap" class="sparkline-wrap"></div>
+    <p class="empty-note" id="sparklineNote"></p>
+  </div>
+
+  <div class="card">
+    <h3>Historial de minutas</h3>
+    <div id="historyWrap"></div>
+    <div style="margin-top:12px;">
+      <button class="primary-btn" id="newMinutaBtn">+ Nueva minuta</button>
+    </div>
+  </div>
+
+  <div class="card" id="minutaFormCard" style="display:none;"></div>
+</main>
+
+<footer id="footerChecklist">
+  <span class="save-status util" id="saveStatus">Cargando…</span>
+  <div>
+    <button class="reset util" id="pdfBtn">Descargar informe PDF</button>
+    <button class="reset util" id="resetBtn">Reiniciar checklist</button>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const DATA = [
+  {
+    title: "Definición del negocio",
+    track: "operativo",
+    items: [
+      { id:"biz_type", label:"Tipo de negocio confirmado (definitivamente cafetería / formato elegido)" },
+      { id:"biz_brand", label:"Marca del café: resuelto si es préstamo por 3 meses o transferencia de marca", note:true },
+      { id:"biz_visited", label:"Visitó el local" },
+      { id:"biz_senio", label:"Señó / reservó el local (depósito entregado)", note:true }
+    ]
+  },
+  {
+    title: "Documentación legal",
+    track: "legal",
+    items: [
+      { id:"legal_cuit", label:"CUIT y razón social del fondo verificados" },
+      { id:"legal_habil", label:"Habilitación municipal y permisos (bromatología, alimentos) verificados" },
+      { id:"legal_alquiler", label:"Contrato de alquiler y condiciones revisados" },
+      { id:"legal_contrato", label:"Contrato de compraventa del fondo firmado", note:true },
+      { id:"legal_noncompete", label:"Cláusula de no competencia incluida" },
+      { id:"legal_garantias", label:"Garantías por deudas o contingencias previas definidas" }
+    ]
+  },
+  {
+    title: "Situación contable / impositiva",
+    track: "contable",
+    items: [
+      { id:"cont_reunion", label:"Tuvo primera reunión con la contadora" },
+      { id:"cont_afip", label:"Situación impositiva (AFIP y AGIP/ARBA) al día y verificada" },
+      { id:"cont_deudas", label:"Deudas con proveedores relevadas" },
+      { id:"cont_estructura", label:"Estructura fiscal propia definida (monotributo / responsable inscripto)", note:true }
+    ]
+  },
+  {
+    title: "Empleados",
+    track: "legal",
+    items: [
+      { id:"emp_decision", label:"Decisión tomada: continúan los 3 empleados o se desvinculan antes de la venta", note:true },
+      { id:"emp_indemniza", label:"Si no continúan: indemnización y cierre de relación laboral resuelto por la vendedora" },
+      { id:"emp_docs", label:"Documentación de empleados obtenida (recibos 24 meses, libro de sueldos, aportes, ART, vacaciones)" },
+      { id:"emp_juicios", label:"Verificado que no hay juicios o reclamos laborales pendientes" }
+    ]
+  },
+  {
+    title: "Stock y equipamiento",
+    track: "operativo",
+    items: [
+      { id:"stock_inventario", label:"Inventario completo de máquinas, mobiliario y equipamiento incluido" },
+      { id:"stock_perecederos", label:"Productos perecederos y fechas de vencimiento relevados" },
+      { id:"stock_incluido", label:"Aclarado si el stock está incluido en el precio del fondo" }
+    ]
+  },
+  {
+    title: "Económico-financiero",
+    track: "operativo",
+    items: [
+      { id:"econ_ventas", label:"Ventas promedio de los últimos meses obtenidas" },
+      { id:"econ_gastos", label:"Gastos fijos (alquiler, servicios, sueldos) relevados" },
+      { id:"econ_presupuesto", label:"Presupuesto de inversión abierto (compra, remodelación, proveedores iniciales)", note:true }
+    ]
+  },
+  {
+    title: "Diagnóstico de gestión empresarial (trabajo con la consultora)",
+    track: "operativo",
+    items: [
+      { id:"diag_sena", label:"Seña entregada y saldo pendiente definidos (monto y plazo)", note:true },
+      { id:"diag_planfin", label:"Plan financiero / análisis de rentabilidad integral realizado" },
+      { id:"diag_planop", label:"Plan operativo de gastos y presupuesto realizado" }
+    ]
+  },
+  {
+    title: "Sistema de gestión y proveedores",
+    track: "operativo",
+    items: [
+      { id:"gest_sistema", label:"Sistema de gestión elegido (comparado costo actual vs. alternativa)" },
+      { id:"gest_proveedores", label:"Proveedores clave definidos (alimentos congelados, café/máquina en comodato)" }
+    ]
+  },
+  {
+    title: "Tecnología y presencia digital",
+    track: "operativo",
+    items: [
+      { id:"tech_web", label:"Tiene página web o landing propia" },
+      { id:"tech_social", label:"Tiene redes sociales activas y actualizadas (Instagram/Facebook)" },
+      { id:"tech_recomienda", label:"Se evaluó si necesita marketing digital / diseño web (sí/no y por qué)", note:true }
+    ]
+  },
+  {
+    title: "Nueva gestión — decisiones operativas de ella",
+    track: "gestion_nueva",
+    items: [
+      { id:"nueva_personal", label:"Definido quién va a trabajar en el local (¿ella es la única empleada?)", note:true },
+      { id:"nueva_horario", label:"Horario de atención definido (ej. 8 a 20 hs)", note:true },
+      { id:"nueva_dias", label:"Días de apertura a la semana definidos", note:true },
+      { id:"nueva_roles", label:"Si suma más personal a futuro: roles y tareas definidos", note:true }
+    ]
+  }
+];
+
+const RECOMMEND_BY_SECTION = [
+  "definir con la dueña / vendedora",
+  "consultar con el abogado",
+  "consultar con la contadora",
+  "resolver con abogado y contadora antes de firmar",
+  "verificar con la vendedora",
+  "seguir trabajando en el plan financiero",
+  "seguir trabajando en el plan financiero y operativo",
+  "definir proveedores y sistema de gestión",
+  "evaluar necesidad de marketing digital / diseño web",
+  "definir con ella misma — planificación propia de la operación"
+];
+
+const STORAGE_KEY = "checklist:v1";
+let state = { clientName:"", reviewDate:"", projectType:"", items:{}, customItems:{}, collapsed:{}, minutas:[] };
+
+function todayStr(){
+  const d = new Date();
+  return String(d.getDate()).padStart(2,'0') + "/" + String(d.getMonth()+1).padStart(2,'0') + "/" + d.getFullYear();
+}
+
+function effectiveDateStr(){
+  if(state.reviewDate){
+    const parts = state.reviewDate.split("-");
+    if(parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return todayStr();
+}
+
+function allItemsForSection(sIdx){
+  const base = DATA[sIdx].items.map(it => ({...it, custom:false}));
+  const custom = (state.customItems[sIdx] || []).map(it => ({...it, custom:true, note:true}));
+  return base.concat(custom);
+}
+
+function buildDOM(){
+  const container = document.getElementById("sections");
+  container.innerHTML = "";
+  DATA.forEach((section, sIdx) => {
+    const secEl = document.createElement("div");
+    secEl.className = "section";
+    secEl.dataset.section = sIdx;
+
+    const head = document.createElement("div");
+    head.className = "section-head";
+    const totalCount = allItemsForSection(sIdx).length;
+    head.innerHTML = `
+      <div class="section-title">
+        <span class="idx">${String(sIdx+1).padStart(2,'0')}</span>
+        <h2>${section.title}</h2>
+      </div>
+      <div class="section-status">
+        <div class="mini-bar"><div class="mini-fill" id="mini-${sIdx}"></div></div>
+        <span id="count-${sIdx}">0/${totalCount}</span>
+        <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+    `;
+    head.addEventListener("click", () => {
+      secEl.classList.toggle("collapsed");
+      state.collapsed[sIdx] = secEl.classList.contains("collapsed");
+      persist();
+    });
+
+    const body = document.createElement("div");
+    body.className = "section-body";
+    body.id = "body-" + sIdx;
+    renderItemsInto(body, sIdx);
+
+    const addRow = document.createElement("div");
+    addRow.className = "add-item-row";
+    const addBtn = document.createElement("button");
+    addBtn.className = "add-item-btn";
+    addBtn.textContent = "+ Agregar ítem";
+    addBtn.addEventListener("click", () => addCustomItem(sIdx));
+    addRow.appendChild(addBtn);
+    body.appendChild(addRow);
+
+    secEl.appendChild(head);
+    secEl.appendChild(body);
+    container.appendChild(secEl);
+  });
+}
+
+function renderItemsInto(body, sIdx){
+  const existingAddRow = body.querySelector(".add-item-row");
+  body.innerHTML = "";
+  const items = allItemsForSection(sIdx);
+  items.forEach(item => { body.appendChild(buildItemRow(sIdx, item)); });
+  if(existingAddRow) body.appendChild(existingAddRow);
+}
+
+function buildItemRow(sIdx, item){
+  const row = document.createElement("div");
+  row.className = "item";
+  row.dataset.id = item.id;
+
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.id = "chk_" + item.id;
+
+  const textWrap = document.createElement("div");
+  textWrap.className = "item-text";
+
+  const topRow = document.createElement("div");
+  topRow.className = "item-row-top";
+
+  let labelEl;
+  if(item.custom){
+    labelEl = document.createElement("input");
+    labelEl.className = "custom-label";
+    labelEl.placeholder = "Escribí el ítem...";
+    labelEl.value = item.label || "";
+    labelEl.addEventListener("input", () => {
+      const arr = state.customItems[sIdx] || [];
+      const found = arr.find(x => x.id === item.id);
+      if(found){ found.label = labelEl.value; persist(); }
+    });
+  } else {
+    labelEl = document.createElement("label");
+    labelEl.className = "label";
+    labelEl.htmlFor = cb.id;
+    labelEl.textContent = item.label;
+  }
+  topRow.appendChild(cb);
+  topRow.appendChild(labelEl);
+
+  const dateSpan = document.createElement("span");
+  dateSpan.className = "date-stamp";
+  dateSpan.id = "date_" + item.id;
+  topRow.appendChild(dateSpan);
+
+  const respSelect = document.createElement("select");
+  respSelect.className = "resp-select";
+  respSelect.id = "resp_" + item.id;
+  respSelect.innerHTML = `
+    <option value="">Responsable…</option>
+    <option value="Cliente">Cliente</option>
+    <option value="Vos">Vos</option>
+    <option value="Contador">Contador/a</option>
+    <option value="Abogado">Abogado/a</option>
+    <option value="Vendedora">Vendedora</option>
+  `;
+  respSelect.addEventListener("change", () => {
+    state.items[item.id] = state.items[item.id] || {};
+    state.items[item.id].responsable = respSelect.value;
+    persist();
+  });
+  topRow.appendChild(respSelect);
+
+  if(item.custom){
+    const removeBtn = document.createElement("button");
+    removeBtn.className = "remove-item";
+    removeBtn.textContent = "✕ quitar";
+    removeBtn.addEventListener("click", () => removeCustomItem(sIdx, item.id));
+    topRow.appendChild(removeBtn);
+  }
+
+  textWrap.appendChild(topRow);
+
+  let noteEl = null;
+  if(item.note){
+    noteEl = document.createElement("textarea");
+    noteEl.placeholder = "Nota / detalle...";
+    noteEl.id = "note_" + item.id;
+    textWrap.appendChild(noteEl);
+  }
+
+  cb.addEventListener("change", () => {
+    row.classList.toggle("checked", cb.checked);
+    state.items[item.id] = state.items[item.id] || {};
+    state.items[item.id].checked = cb.checked;
+    if(cb.checked) state.items[item.id].date = effectiveDateStr();
+    updateDateStamp(item.id);
+    updateProgress();
+    persist();
+  });
+
+  if(noteEl){
+    noteEl.addEventListener("input", () => {
+      state.items[item.id] = state.items[item.id] || {};
+      state.items[item.id].note = noteEl.value;
+      persist();
+    });
+  }
+
+  row.appendChild(textWrap);
+  return row;
+}
+
+function updateDateStamp(id){
+  const el = document.getElementById("date_" + id);
+  if(!el) return;
+  const saved = state.items[id];
+  el.textContent = (saved && saved.checked && saved.date) ? ("Resuelto: " + saved.date) : "";
+}
+
+function addCustomItem(sIdx){
+  const id = "custom_" + sIdx + "_" + Date.now();
+  if(!state.customItems[sIdx]) state.customItems[sIdx] = [];
+  state.customItems[sIdx].push({ id, label:"", checked:false });
+  state.items[id] = { checked:false, note:"" };
+  const body = document.getElementById("body-" + sIdx);
+  renderItemsInto(body, sIdx);
+  applySectionState(sIdx);
+  updateProgress();
+  persist();
+  const inputs = document.querySelectorAll(`#body-${sIdx} .custom-label`);
+  if(inputs.length) inputs[inputs.length-1].focus();
+}
+
+function removeCustomItem(sIdx, id){
+  state.customItems[sIdx] = (state.customItems[sIdx]||[]).filter(x => x.id !== id);
+  delete state.items[id];
+  const body = document.getElementById("body-" + sIdx);
+  renderItemsInto(body, sIdx);
+  applySectionState(sIdx);
+  updateProgress();
+  persist();
+}
+
+function applySectionState(sIdx){
+  allItemsForSection(sIdx).forEach(item => {
+    const saved = state.items[item.id];
+    const cb = document.getElementById("chk_" + item.id);
+    if(!cb) return;
+    if(saved){
+      cb.checked = !!saved.checked;
+      cb.closest(".item").classList.toggle("checked", cb.checked);
+      if(item.note && saved.note){
+        const noteEl = document.getElementById("note_" + item.id);
+        if(noteEl) noteEl.value = saved.note;
+      }
+      const respEl = document.getElementById("resp_" + item.id);
+      if(respEl && saved.responsable) respEl.value = saved.responsable;
+    }
+    updateDateStamp(item.id);
+  });
+}
+
+function applyState(){
+  DATA.forEach((section, sIdx) => {
+    const secEl = document.querySelector(`.section[data-section="${sIdx}"]`);
+    if(state.collapsed[sIdx]) secEl.classList.add("collapsed");
+    applySectionState(sIdx);
+  });
+  document.getElementById("clientName").value = state.clientName || "";
+  document.getElementById("reviewDate").value = state.reviewDate || "";
+  document.getElementById("projectType").value = state.projectType || "";
+  updateProgress();
+  renderMinutasTab();
+}
+
+function computeTrackPct(track){
+  let total = 0, checked = 0;
+  DATA.forEach((section, sIdx) => {
+    if(section.track !== track) return;
+    allItemsForSection(sIdx).forEach(item => {
+      total++;
+      if(state.items[item.id] && state.items[item.id].checked) checked++;
+    });
+  });
+  return total ? Math.round((checked/total)*100) : 0;
+}
+
+function computeOverallPct(){
+  let t=0,c=0;
+  DATA.forEach((s,i)=>{ allItemsForSection(i).forEach(it=>{t++; if(state.items[it.id]&&state.items[it.id].checked)c++;}); });
+  return t?Math.round((c/t)*100):0;
+}
+
+function updateProgress(){
+  DATA.forEach((section, sIdx) => {
+    const items = allItemsForSection(sIdx);
+    const checked = items.filter(it=>state.items[it.id]&&state.items[it.id].checked).length;
+    const pct = items.length ? Math.round((checked/items.length)*100) : 0;
+    const miniEl = document.getElementById(`mini-${sIdx}`);
+    const countEl = document.getElementById(`count-${sIdx}`);
+    if(miniEl) miniEl.style.width = pct + "%";
+    if(countEl) countEl.textContent = `${checked}/${items.length}`;
+  });
+  const overallPct = computeOverallPct();
+  document.getElementById("overallFill").style.width = overallPct + "%";
+  document.getElementById("overallLabel").textContent = overallPct + "%";
+
+  const legalPct = computeTrackPct("legal");
+  const contablePct = computeTrackPct("contable");
+  const opPct = computeTrackPct("operativo");
+  const gestionPct = computeTrackPct("gestion_nueva");
+  renderDonut("donutLegal", "donutLegalLabel", legalPct);
+  renderDonut("donutContable", "donutContableLabel", contablePct);
+  renderDonut("donutOp", "donutOpLabel", opPct);
+  renderDonut("donutGestion", "donutGestionLabel", gestionPct);
+
+  renderVerdict(overallPct, { legal:legalPct, contable:contablePct, operativo:opPct, gestion_nueva:gestionPct });
+}
+
+function renderDonut(donutId, labelId, pct){
+  const donutEl = document.getElementById(donutId);
+  donutEl.style.background = `conic-gradient(var(--gold) ${pct}%, rgba(255,255,255,0.18) 0)`;
+  document.getElementById(labelId).textContent = pct + "%";
+}
+
+function renderVerdict(overallPct, tracks){
+  const labelEl = document.getElementById("verdictLabel");
+  const listEl = document.getElementById("verdictList");
+
+  let posText, posClass;
+  if(overallPct === 0){ posText = "Posición: sin datos aún"; posClass = ""; }
+  else if(overallPct < 40){ posText = `Posición (${overallPct}%): etapa temprana — no recomendable avanzar con la firma todavía`; posClass = "risk"; }
+  else if(overallPct < 75){ posText = `Posición (${overallPct}%): en definición — puede avanzar, pero con puntos de riesgo pendientes`; posClass = "mid"; }
+  else if(overallPct < 100){ posText = `Posición (${overallPct}%): casi lista — resolver los últimos puntos antes de operar`; posClass = "mid"; }
+  else { posText = `Posición (100%): lista para operar`; posClass = "good"; }
+
+  const blockers = [];
+  if(tracks.legal < 100) blockers.push(`Legal (${tracks.legal}%)`);
+  if(tracks.contable < 100) blockers.push(`Contable (${tracks.contable}%)`);
+  if(blockers.length && overallPct > 0){
+    posText = `Prioridad: resolver ${blockers.join(" y ")} antes de seguir avanzando en lo Operativo (${tracks.operativo}%). ${posText}`;
+  }
+
+  labelEl.textContent = posText;
+  labelEl.className = "verdict-label" + (posClass ? " " + posClass : "");
+
+  listEl.innerHTML = "";
+  let pendingCount = 0;
+  DATA.forEach((section, sIdx) => {
+    const items = allItemsForSection(sIdx);
+    const total = items.length;
+    const checked = items.filter(it => state.items[it.id] && state.items[it.id].checked).length;
+    if(checked < total){
+      pendingCount++;
+      const li = document.createElement("li");
+      li.textContent = `${section.title}: falta${total-checked===1?'':'n'} ${total-checked} punto${total-checked===1?'':'s'} — ${RECOMMEND_BY_SECTION[sIdx] || ""}`;
+      listEl.appendChild(li);
+    }
+  });
+  if(pendingCount === 0 && Object.keys(state.items).length){
+    const li = document.createElement("li");
+    li.className = "none";
+    li.textContent = "Sin pendientes — todos los puntos resueltos.";
+    listEl.appendChild(li);
+  }
+}
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const tab = btn.dataset.tab;
+    document.getElementById("tab-checklist").style.display = tab === "checklist" ? "block" : "none";
+    document.getElementById("tab-minutas").style.display = tab === "minutas" ? "block" : "none";
+    document.getElementById("footerChecklist").style.display = tab === "checklist" ? "flex" : "none";
+    if(tab === "minutas") renderMinutasTab();
+  });
+});
+
+/* ---------- Minutas ---------- */
+function renderMinutasTab(){
+  renderSparkline();
+  renderHistory();
+}
+
+function renderSparkline(){
+  const wrap = document.getElementById("sparklineWrap");
+  const note = document.getElementById("sparklineNote");
+  const minutas = (state.minutas || []).slice().sort((a,b)=> new Date(a.createdAt) - new Date(b.createdAt));
+  if(minutas.length < 2){
+    wrap.innerHTML = "";
+    note.textContent = "Vas a ver acá la evolución del % general apenas tengas al menos dos minutas guardadas.";
+    return;
+  }
+  note.textContent = "";
+  const w = 660, h = 90, padX = 20, padY = 14;
+  const stepX = (w - padX*2) / (minutas.length - 1);
+  const points = minutas.map((m, i) => {
+    const x = padX + i*stepX;
+    const y = h - padY - ((m.snapshot.overall/100) * (h - padY*2));
+    return {x, y, pct:m.snapshot.overall, date:m.date};
+  });
+  const poly = points.map(p=>`${p.x},${p.y}`).join(" ");
+  const dots = points.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--teal)"></circle><text x="${p.x}" y="${p.y-8}" font-size="10" text-anchor="middle" fill="var(--ink)" font-family="Segoe UI, sans-serif">${p.pct}%</text>`).join("");
+  wrap.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px;">
+    <polyline points="${poly}" fill="none" stroke="var(--teal)" stroke-width="2"></polyline>
+    ${dots}
+  </svg>`;
+}
+
+function renderHistory(){
+  const wrap = document.getElementById("historyWrap");
+  const minutas = (state.minutas || []).slice().sort((a,b)=> new Date(b.createdAt) - new Date(a.createdAt));
+  if(!minutas.length){
+    wrap.innerHTML = `<p class="empty-note">Todavía no guardaste ninguna minuta.</p>`;
+    return;
+  }
+  let rows = minutas.map(m => `
+    <tr>
+      <td>${m.date || "-"}</td>
+      <td>${m.tipoReunion || "-"}</td>
+      <td>${m.snapshot.overall}%</td>
+      <td>${m.snapshot.legal}%</td>
+      <td>${m.snapshot.contable}%</td>
+      <td>${m.snapshot.operativo}%</td>
+      <td>${m.snapshot.gestion_nueva}%</td>
+      <td><button data-id="${m.id}" class="dl-minuta">PDF</button></td>
+    </tr>
+  `).join("");
+  wrap.innerHTML = `
+    <table class="history-table">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Gral.</th><th>Legal</th><th>Contable</th><th>Diagn.</th><th>N.gestión</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+  wrap.querySelectorAll(".dl-minuta").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const record = state.minutas.find(m => m.id === btn.dataset.id);
+      if(record) generateMinutaPDF(record);
+    });
+  });
+}
+
+let temaRowCount = 0;
+function openMinutaForm(){
+  temaRowCount = 0;
+  const card = document.getElementById("minutaFormCard");
+  card.style.display = "block";
+  card.innerHTML = `
+    <h3>Nueva minuta</h3>
+    <div class="form-row">
+      <div class="form-field">
+        <label>Fecha de la sesión</label>
+        <input type="date" id="minutaFecha" value="${new Date().toISOString().slice(0,10)}">
+      </div>
+      <div class="form-field">
+        <label>Tipo de reunión</label>
+        <input type="text" id="minutaTipo" placeholder="Ej: Diagnóstico financiero, Seguimiento...">
+      </div>
+      <div class="form-field">
+        <label>Contacto</label>
+        <input type="text" id="minutaContacto" placeholder="Nombre de contacto">
+      </div>
+    </div>
+    <table class="tema-table" id="temaTable">
+      <thead><tr><th style="width:14%">Sector</th><th style="width:16%">Tema</th><th style="width:34%">Descripción</th><th style="width:16%">Responsable</th><th style="width:14%">Estado</th><th></th></tr></thead>
+      <tbody id="temaBody"></tbody>
+    </table>
+    <button class="add-row-btn" id="addTemaBtn" type="button">+ Agregar tema</button>
+    <div class="form-field" style="margin-bottom:12px;">
+      <label>Compromisos pendientes (uno por línea)</label>
+      <textarea id="minutaCompromisos" placeholder="Ej: Enviar cotización de la contadora - Responsable: cliente"></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="primary-btn" id="saveMinutaBtn" type="button">Guardar minuta y descargar PDF</button>
+      <button class="secondary-btn" id="cancelMinutaBtn" type="button">Cancelar</button>
+    </div>
+  `;
+  document.getElementById("addTemaBtn").addEventListener("click", addTemaRow);
+  document.getElementById("cancelMinutaBtn").addEventListener("click", () => { card.style.display = "none"; card.innerHTML=""; });
+  document.getElementById("saveMinutaBtn").addEventListener("click", saveMinuta);
+  addTemaRow();
+}
+
+function addTemaRow(){
+  temaRowCount++;
+  const rowId = "tema_" + temaRowCount;
+  const tbody = document.getElementById("temaBody");
+  const tr = document.createElement("tr");
+  tr.id = rowId;
+  tr.innerHTML = `
+    <td><input type="text" class="tema-sector"></td>
+    <td><input type="text" class="tema-tema"></td>
+    <td><input type="text" class="tema-desc"></td>
+    <td><input type="text" class="tema-resp"></td>
+    <td>
+      <select class="tema-estado">
+        <option value="Pendiente">Pendiente</option>
+        <option value="En curso">En curso</option>
+        <option value="Realizado">Realizado</option>
+      </select>
+    </td>
+    <td><button class="tema-row-remove" type="button">✕</button></td>
+  `;
+  tr.querySelector(".tema-row-remove").addEventListener("click", () => tr.remove());
+  tbody.appendChild(tr);
+}
+
+function saveMinuta(){
+  const fecha = document.getElementById("minutaFecha").value;
+  const tipoReunion = document.getElementById("minutaTipo").value;
+  const contacto = document.getElementById("minutaContacto").value;
+  const compromisosRaw = document.getElementById("minutaCompromisos").value;
+  const compromisos = compromisosRaw.split("\n").map(s=>s.trim()).filter(Boolean);
+
+  const temas = [];
+  document.querySelectorAll("#temaBody tr").forEach(tr => {
+    const sector = tr.querySelector(".tema-sector").value.trim();
+    const tema = tr.querySelector(".tema-tema").value.trim();
+    const desc = tr.querySelector(".tema-desc").value.trim();
+    const resp = tr.querySelector(".tema-resp").value.trim();
+    const estado = tr.querySelector(".tema-estado").value;
+    if(sector || tema || desc) temas.push({ sector, tema, desc, resp, estado });
+  });
+
+  const snapshot = {
+    overall: computeOverallPct(),
+    legal: computeTrackPct("legal"),
+    contable: computeTrackPct("contable"),
+    operativo: computeTrackPct("operativo"),
+    gestion_nueva: computeTrackPct("gestion_nueva")
+  };
+
+  const record = {
+    id: "min_" + Date.now(),
+    numero: (state.minutas.length + 1),
+    date: fecha ? fecha.split("-").reverse().join("/") : todayStr(),
+    createdAt: new Date().toISOString(),
+    tipoReunion, contacto, temas, compromisos, snapshot
+  };
+
+  state.minutas.push(record);
+  persist();
+
+  const card = document.getElementById("minutaFormCard");
+  card.style.display = "none";
+  card.innerHTML = "";
+  renderMinutasTab();
+  generateMinutaPDF(record);
+}
+
+document.getElementById("newMinutaBtn").addEventListener("click", openMinutaForm);
+
+function generateMinutaPDF(record){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:"pt", format:"a4" });
+  const marginX = 48;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  let y = 0;
+
+  doc.setFillColor(27,42,69);
+  doc.rect(0, 0, pageWidth, 100, "F");
+  doc.setFillColor(232,131,107);
+  doc.rect(0, 100, pageWidth, 3, "F");
+
+  doc.setTextColor(255,255,255);
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(9);
+  doc.text("VM GESTIÓN DIGITAL", marginX, 30);
+  doc.setFontSize(20);
+  doc.text("Minuta de sesión", marginX, 54);
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(10);
+  doc.setTextColor(200,210,222);
+  doc.text("Lic. Vanesa Muñoz", marginX, 72);
+
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(9);
+  doc.setTextColor(200,210,222);
+  doc.text("MINUTA", pageWidth - marginX, 28, { align:"right" });
+  doc.setFontSize(15);
+  doc.setTextColor(242,169,140);
+  doc.text("MIN-" + String(record.numero).padStart(3,"0"), pageWidth - marginX, 48, { align:"right" });
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(10);
+  doc.setTextColor(200,210,222);
+  doc.text(record.date || "-", pageWidth - marginX, 64, { align:"right" });
+
+  y = 130;
+
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(9);
+  doc.setTextColor(232,131,107);
+  doc.text("DATOS DE LA SESIÓN", marginX, y);
+  y += 10;
+  doc.setFillColor(245,242,237);
+  doc.roundedRect(marginX, y, pageWidth - marginX*2, 66, 4, 4, "F");
+  const colW = (pageWidth - marginX*2 - 20) / 2;
+  const rowsData = [
+    ["CLIENTE / NEGOCIO", state.clientName || "-", "TIPO DE PROYECTO", state.projectType || "-"],
+    ["TIPO DE REUNIÓN", record.tipoReunion || "-", "CONTACTO", record.contacto || "-"]
+  ];
+  let ry = y + 18;
+  rowsData.forEach(r => {
+    doc.setFont("helvetica","normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(120,110,102);
+    doc.text(r[0], marginX + 10, ry);
+    doc.text(r[2], marginX + 10 + colW, ry);
+    doc.setFont("helvetica","bold");
+    doc.setFontSize(10);
+    doc.setTextColor(27,42,69);
+    doc.text(String(r[1]), marginX + 10, ry + 13);
+    doc.text(String(r[3]), marginX + 10 + colW, ry + 13);
+    ry += 26;
+  });
+  y += 66 + 20;
+
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(9);
+  doc.setTextColor(232,131,107);
+  doc.text("TEMAS TRATADOS", marginX, y);
+  y += 10;
+
+  const cols = [
+    { label:"SECTOR", w:80 },
+    { label:"TEMA", w:80 },
+    { label:"DESCRIPCIÓN", w:159 },
+    { label:"RESPONSABLE", w:90 },
+    { label:"ESTADO", w:90 }
+  ];
+  const tableW = cols.reduce((a,c)=>a+c.w,0);
+  doc.setFillColor(27,42,69);
+  doc.rect(marginX, y, tableW, 20, "F");
+  let cx = marginX;
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(8);
+  doc.setTextColor(255,255,255);
+  cols.forEach(c => { doc.text(c.label, cx+5, y+13); cx += c.w; });
+  y += 20;
+
+  const items = record.temas && record.temas.length ? record.temas : [{sector:"-",tema:"-",desc:"-",resp:"-",estado:"-"}];
+  items.forEach((item, idx) => {
+    doc.setFont("helvetica","normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(40,34,30);
+    const descLines = doc.splitTextToSize(item.desc || "-", cols[2].w - 8);
+    const rowH = Math.max(18, descLines.length*11 + 6);
+    if(idx % 2 === 1){ doc.setFillColor(250,247,242); doc.rect(marginX, y, tableW, rowH, "F"); }
+    cx = marginX;
+    doc.text(item.sector || "-", cx+5, y+13); cx += cols[0].w;
+    doc.text(item.tema || "-", cx+5, y+13); cx += cols[1].w;
+    doc.text(descLines, cx+5, y+11); cx += cols[2].w;
+    doc.text(item.resp || "-", cx+5, y+13); cx += cols[3].w;
+    doc.text(item.estado || "-", cx+5, y+13);
+    y += rowH;
+  });
+  y += 16;
+
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(9);
+  doc.setTextColor(232,131,107);
+  doc.text("COMPROMISOS PENDIENTES", marginX, y);
+  y += 10;
+  const compromisos = record.compromisos && record.compromisos.length ? record.compromisos : ["Sin compromisos cargados"];
+  const boxH = compromisos.length * 16 + 12;
+  doc.setFillColor(253,245,225);
+  doc.roundedRect(marginX, y, pageWidth - marginX*2, boxH, 4, 4, "F");
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(60,52,30);
+  compromisos.forEach((c,i) => { doc.text("• " + c, marginX + 10, y + 16 + i*16); });
+  y += boxH + 18;
+
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(9);
+  doc.setTextColor(27,42,69);
+  const snap = record.snapshot;
+  const snapText = `Estado del proyecto al cierre de esta sesión — General: ${snap.overall}% · Legal: ${snap.legal}% · Contable: ${snap.contable}% · Diagnóstico: ${snap.operativo}% · Nueva gestión: ${snap.gestion_nueva}%`;
+  const snapLines = doc.splitTextToSize(snapText, pageWidth - marginX*2);
+  doc.text(snapLines, marginX, y);
+  y += snapLines.length*13 + 14;
+
+  doc.setFillColor(230,240,248);
+  doc.roundedRect(marginX, y, pageWidth - marginX*2, 28, 4, 4, "F");
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(9);
+  doc.setTextColor(50,70,100);
+  doc.text("Al recibir esta minuta queda informado/a del contenido. Ante observaciones, responder este documento.", marginX + 10, y + 18);
+  y += 40;
+
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(8);
+  doc.setTextColor(140,140,140);
+  doc.text(`Generado con VM Gestión Digital · ${todayStr()}`, marginX, pageHeight - 30);
+
+  const safeName = (state.clientName || "cliente").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
+  doc.save(`minuta-${String(record.numero).padStart(3,"0")}-${safeName || "cliente"}.pdf`);
+}
+
+document.getElementById("pdfBtn").addEventListener("click", generatePDF);
+
+function generatePDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:"pt", format:"a4" });
+  const marginX = 48;
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const pageWidth = doc.internal.pageSize.getWidth();
+  let y = 56;
+
+  function ensureSpace(lines){
+    if(y + lines*14 > pageHeight - 50){ doc.addPage(); y = 56; }
+  }
+
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(16);
+  doc.text("Diagnóstico y Seguimiento de Gestión", marginX, y);
+  y += 20;
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(10);
+  doc.setTextColor(90,80,74);
+  doc.text(`Cliente / negocio: ${state.clientName || "-"}    Tipo de proyecto: ${state.projectType || "-"}    Fecha: ${state.reviewDate || "-"}`, marginX, y);
+  y += 22;
+
+  const overallPct = computeOverallPct();
+  const legalPct = computeTrackPct("legal");
+  const contablePct = computeTrackPct("contable");
+  const opPct = computeTrackPct("operativo");
+  const gestionPct = computeTrackPct("gestion_nueva");
+
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(12);
+  doc.setTextColor(27,42,69);
+  doc.text(`Avance general: ${overallPct}%`, marginX, y);
+  y += 18;
+  doc.setFontSize(10.5);
+  doc.text(`Legal: ${legalPct}%    Contable: ${contablePct}%    Diagnóstico de gestión: ${opPct}%    Nueva gestión: ${gestionPct}%`, marginX, y);
+  y += 20;
+
+  let posText;
+  if(overallPct === 0) posText = "Sin datos aún.";
+  else if(overallPct < 40) posText = "Etapa temprana — no recomendable avanzar con la firma todavía.";
+  else if(overallPct < 75) posText = "En definición — puede avanzar, pero con puntos de riesgo pendientes.";
+  else if(overallPct < 100) posText = "Casi lista — resolver los últimos puntos antes de operar.";
+  else posText = "Lista para operar.";
+  const blockers = [];
+  if(legalPct < 100) blockers.push(`Legal (${legalPct}%)`);
+  if(contablePct < 100) blockers.push(`Contable (${contablePct}%)`);
+  if(blockers.length && overallPct > 0) posText = `Prioridad: resolver ${blockers.join(" y ")} antes de seguir con lo Operativo. ${posText}`;
+
+  doc.setFont("helvetica","italic");
+  doc.setFontSize(10);
+  doc.setTextColor(60,52,48);
+  const posLines = doc.splitTextToSize(posText, pageWidth - marginX*2);
+  doc.text(posLines, marginX, y);
+  y += posLines.length*13 + 14;
+
+  DATA.forEach((section, sIdx) => {
+    const items = allItemsForSection(sIdx);
+    const checkedCount = items.filter(it=>state.items[it.id]&&state.items[it.id].checked).length;
+    ensureSpace(3);
+    doc.setFont("helvetica","bold");
+    doc.setFontSize(11.5);
+    doc.setTextColor(27,42,69);
+    doc.text(`${section.title}  (${checkedCount}/${items.length})`, marginX, y);
+    y += 16;
+
+    items.forEach(item => {
+      const saved = state.items[item.id] || {};
+      const mark = saved.checked ? "[x]" : "[ ]";
+      doc.setFont("helvetica","normal");
+      doc.setFontSize(10);
+      doc.setTextColor(40,34,30);
+      const label = item.custom ? (item.label || "(ítem sin nombre)") : item.label;
+      let lineText = `${mark} ${label}`;
+      if(saved.checked && saved.date) lineText += `  — Resuelto: ${saved.date}`;
+      if(saved.responsable) lineText += `  — Responsable: ${saved.responsable}`;
+      const wrapped = doc.splitTextToSize(lineText, pageWidth - marginX*2 - 10);
+      ensureSpace(wrapped.length + (saved.note ? 2 : 0));
+      doc.text(wrapped, marginX + 10, y);
+      y += wrapped.length*13;
+      if(saved.note && saved.note.trim()){
+        doc.setFont("helvetica","italic");
+        doc.setFontSize(9);
+        doc.setTextColor(110,98,90);
+        const noteWrapped = doc.splitTextToSize(`Nota: ${saved.note.trim()}`, pageWidth - marginX*2 - 20);
+        ensureSpace(noteWrapped.length);
+        doc.text(noteWrapped, marginX + 20, y);
+        y += noteWrapped.length*12;
+      }
+    });
+    y += 8;
+  });
+
+  const safeName = (state.clientName || "cliente").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
+  doc.save(`informe-${safeName || "cliente"}.pdf`);
+}
+
+function getStorageKey(){
+  const params = new URLSearchParams(window.location.search);
+  const cliente = params.get("cliente");
+  return cliente ? "checklist:" + cliente : STORAGE_KEY;
+}
+
+const hasClaudeStorage = typeof window.storage !== "undefined";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzhBro_AA6MjRQpuHY5yFw5DvLqrE1ILye6QPtfMkkZpmODecnZMuB90msJySKn1qE/exec";
+
+let saveTimeout = null;
+function persist(){
+  const statusEl = document.getElementById("saveStatus");
+  statusEl.textContent = "Guardando…";
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(async () => {
+    try{
+      if(hasClaudeStorage){
+        const result = await window.storage.set(getStorageKey(), JSON.stringify(state), false);
+        statusEl.textContent = result ? "Guardado ✓" : "No se pudo guardar";
+      } else {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ key: getStorageKey(), value: JSON.stringify(state) })
+        });
+        const result = await res.json();
+        statusEl.textContent = result && result.success ? "Guardado ✓" : "No se pudo guardar";
+      }
+    }catch(e){
+      statusEl.textContent = "Error al guardar";
+      console.error(e);
+    }
+  }, 400);
+}
+
+async function load(){
+  const statusEl = document.getElementById("saveStatus");
+  try{
+    if(hasClaudeStorage){
+      const result = await window.storage.get(getStorageKey(), false);
+      if(result && result.value){
+        state = JSON.parse(result.value);
+      }
+    } else {
+      const res = await fetch(APPS_SCRIPT_URL + "?key=" + encodeURIComponent(getStorageKey()));
+      const value = await res.json();
+      if(value){
+        state = JSON.parse(value);
+      }
+    }
+    if(!state.customItems) state.customItems = {};
+    if(!state.minutas) state.minutas = [];
+    if(!state.projectType) state.projectType = "";
+    statusEl.textContent = "Datos cargados";
+  }catch(e){
+    statusEl.textContent = "Nuevo checklist";
+    console.error(e);
+  }
+  buildDOM();
+  applyState();
+}
+
+document.getElementById("clientName").addEventListener("input", (e) => { state.clientName = e.target.value; persist(); });
+document.getElementById("reviewDate").addEventListener("input", (e) => { state.reviewDate = e.target.value; persist(); });
+document.getElementById("projectType").addEventListener("input", (e) => { state.projectType = e.target.value; persist(); });
+
+document.getElementById("resetBtn").addEventListener("click", async () => {
+  if(!confirm("¿Reiniciar todo el checklist? Se perderán los checks y notas guardados (las minutas NO se borran).")) return;
+  state = { clientName: state.clientName, reviewDate: state.reviewDate, projectType: state.projectType, items:{}, customItems:{}, collapsed:{}, minutas: state.minutas };
+  try{
+    if(hasClaudeStorage){
+      await window.storage.set(getStorageKey(), JSON.stringify(state), false);
+    } else {
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ key: getStorageKey(), value: JSON.stringify(state) })
+      });
+    }
+  }catch(e){}
+  buildDOM();
+  applyState();
+});
+
+load();
+</script>
+</body>
+</html>
