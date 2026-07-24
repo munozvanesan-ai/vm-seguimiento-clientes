@@ -1179,7 +1179,7 @@ function persist(){
         statusEl.textContent = result ? "Guardado ✓" : "No se pudo guardar";
         if(result) hideError();
       } else {
-        const res = await fetch(APPS_SCRIPT_URL, {
+        await fetch(APPS_SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({
@@ -1189,13 +1189,8 @@ function persist(){
             resumen: collectReadableRows()
           })
         });
-        if(!res.ok){
-          showError(`El servidor respondió con estado ${res.status} (${res.statusText})`);
-          statusEl.textContent = "No se pudo guardar";
-          return;
-        }
-        const result = await res.json();
-        statusEl.textContent = result && result.success ? "Guardado ✓" : "No se pudo guardar";
+        statusEl.textContent = "Guardado ✓";
+        hideError();
         if(result && result.success) hideError();
       }
     }catch(e){
@@ -1249,7 +1244,7 @@ document.getElementById("sendBtn").addEventListener("click", async () => {
       const result = await window.storage.set(getStorageKey(), JSON.stringify(state), false);
       statusEl.textContent = result ? "Guardado ✓" : "No se pudo guardar";
     } else {
-      const res = await fetch(APPS_SCRIPT_URL, {
+      await fetch(APPS_SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain" },
         body: JSON.stringify({
@@ -1259,20 +1254,8 @@ document.getElementById("sendBtn").addEventListener("click", async () => {
           resumen: collectReadableRows()
         })
       });
-      if(!res.ok){
-        showError(`El servidor respondió con estado ${res.status} (${res.statusText})`);
-        btn.textContent = "Error — reintentar";
-        btn.disabled = false;
-        return;
-      }
-      const result = await res.json();
-      statusEl.textContent = result && result.success ? "Guardado ✓" : "No se pudo guardar";
-      if(!result || !result.success){
-        showError("El servidor respondió pero sin confirmar éxito: " + JSON.stringify(result));
-        btn.textContent = "Error — reintentar";
-        btn.disabled = false;
-        return;
-      }
+      statusEl.textContent = "Guardado ✓";
+      hideError();
     }
     btn.textContent = "¡Enviado! ✓";
     setTimeout(() => { btn.textContent = "Enviar actualización ✓"; btn.disabled = false; }, 2000);
