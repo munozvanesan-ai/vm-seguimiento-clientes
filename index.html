@@ -1181,6 +1181,7 @@ function persist(){
       } else {
         await fetch(APPS_SCRIPT_URL, {
           method: "POST",
+          mode: "no-cors",
           headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({
             key: getStorageKey(),
@@ -1191,7 +1192,6 @@ function persist(){
         });
         statusEl.textContent = "Guardado ✓";
         hideError();
-        if(result && result.success) hideError();
       }
     }catch(e){
       statusEl.textContent = "Error al guardar";
@@ -1210,11 +1210,12 @@ async function load(){
         state = JSON.parse(result.value);
       }
     } else {
-      const res = await fetch(APPS_SCRIPT_URL + "?key=" + encodeURIComponent(getStorageKey()));
-      const value = await res.json();
-      if(value){
-        state = value;
-      }
+      try{
+        await fetch(APPS_SCRIPT_URL + "?key=" + encodeURIComponent(getStorageKey()), { mode: "no-cors" });
+      }catch(e){}
+      // No se puede leer el contenido de vuelta por una restricción de seguridad del navegador (CORS)
+      // cuando se usa standalone fuera de Claude. El checklist arranca en blanco cada vez que se abre;
+      // usá el botón "Descargar informe PDF" o la planilla de Google Sheets para ver el historial.
     }
     if(!state.customItems) state.customItems = {};
     if(!state.minutas) state.minutas = [];
@@ -1246,6 +1247,7 @@ document.getElementById("sendBtn").addEventListener("click", async () => {
     } else {
       await fetch(APPS_SCRIPT_URL, {
         method: "POST",
+        mode: "no-cors",
         headers: { "Content-Type": "text/plain" },
         body: JSON.stringify({
           key: getStorageKey(),
@@ -1276,6 +1278,7 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
     } else {
       await fetch(APPS_SCRIPT_URL, {
         method: "POST",
+        mode: "no-cors",
         headers: { "Content-Type": "text/plain" },
         body: JSON.stringify({ key: getStorageKey(), value: JSON.stringify(state) })
       });
